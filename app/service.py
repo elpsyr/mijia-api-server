@@ -170,32 +170,53 @@ class MijiaService:
             raise AuthenticationRequiredError("Not logged in. Call /login and scan the QR code first.")
         return self._build_api()
 
-    def list_devices(self) -> list[dict[str, Any]]:
-        api = self._require_api()
-        owned_devices = api.get_devices_list()
-        shared_devices = api.get_shared_devices_list()
-
+    @staticmethod
+    def _merge_devices(*device_groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
         merged_devices: list[dict[str, Any]] = []
         seen_dids: set[str] = set()
-        for device in list(owned_devices) + list(shared_devices):
-            did = str(device.get("did", ""))
-            if did and did in seen_dids:
-                continue
-            if did:
-                seen_dids.add(did)
-            merged_devices.append(device)
+        for group in device_groups:
+            for device in group:
+                did = str(device.get("did", ""))
+                if did and did in seen_dids:
+                    continue
+                if did:
+                    seen_dids.add(did)
+                merged_devices.append(device)
         return merged_devices
+
+    def _get_all_devices(self, api: Any) -> list[dict[str, Any]]:
+        return self._merge_devices(api.get_devices_list(), api.get_shared_devices_list())
+
+    def _build_device(self, api: Any, did: str):
+        _, mijiaDevice = self._import_sdk()
+        devices = self._get_all_devices(api)
+        original_get_devices_list = api.get_devices_list
+
+        # mijiaAPI's mijiaDevice constructor only searches owned devices.
+        # Override the lookup source during construction so shared devices resolve too.
+        def merged_get_devices_list(home_id: str | None = None) -> list[dict[str, Any]]:
+            if home_id is None:
+                return list(devices)
+            return [device for device in devices if str(device.get("home_id")) == str(home_id)]
+
+        api.get_devices_list = merged_get_devices_list
+        try:
+            return mijiaDevice(api, did=did)
+        finally:
+            api.get_devices_list = original_get_devices_list
+
+    def list_devices(self) -> list[dict[str, Any]]:
+        api = self._require_api()
+        return self._get_all_devices(api)
 
     def get_property(self, did: str, prop_name: str) -> Any:
         api = self._require_api()
-        _, mijiaDevice = self._import_sdk()
-        device = mijiaDevice(api, did=did)
+        device = self._build_device(api, did=did)
         return device.get(prop_name)
 
     def set_property(self, did: str, prop_name: str, value: Any) -> Any:
         api = self._require_api()
-        _, mijiaDevice = self._import_sdk()
-        device = mijiaDevice(api, did=did)
+        device = self._build_device(api, did=did)
         device.set(prop_name, value)
         return device.get(prop_name)
 

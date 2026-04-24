@@ -107,6 +107,7 @@ python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pyinstaller
 在项目根目录执行：
 
 ```powershell
+.\.venv-win\Scripts\Activate.ps1
 python -m PyInstaller --clean mijia-api-server.spec
 ```
 

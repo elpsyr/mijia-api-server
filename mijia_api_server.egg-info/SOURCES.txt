@@ -10,3 +10,4 @@ mijia_api_server.egg-info/SOURCES.txt
 mijia_api_server.egg-info/dependency_links.txt
 mijia_api_server.egg-info/requires.txt
 mijia_api_server.egg-info/top_level.txt
+tests/test_service.py
