@@ -8,7 +8,7 @@
   - 已登录时返回 `logged_in: true`
   - 未登录时启动二维码登录流程，并返回二维码地址
 - `GET /devices`
-  - 返回当前账号下的设备列表
+  - 返回当前账号下的设备列表，包含自有设备和共享设备
 - `GET /devices/{did}/properties/{prop_name}`
   - 读取指定设备属性，例如 `on`
 - `PUT /devices/{did}/properties/{prop_name}`

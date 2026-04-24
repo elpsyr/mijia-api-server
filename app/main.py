@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from .config import settings
 from .schemas import (
     DeviceListResponse,
+    ErrorResponse,
     DevicePropertyResponse,
     DevicePropertySetRequest,
     DevicePropertySetResponse,
@@ -26,13 +27,19 @@ app = FastAPI(
     description="API server for Xiaomi Mijia devices built on top of mijiaAPI.",
 )
 
+common_error_responses = {
+    400: {"model": ErrorResponse, "description": "Bad request."},
+    401: {"model": ErrorResponse, "description": "Authentication required."},
+    500: {"model": ErrorResponse, "description": "Internal server error."},
+}
+
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])
 def health() -> HealthResponse:
     return HealthResponse()
 
 
-@app.get("/login", response_model=LoginResponse, tags=["auth"])
+@app.get("/login", response_model=LoginResponse, tags=["auth"], responses={500: common_error_responses[500]})
 def login() -> LoginResponse:
     try:
         logged_in, qr_url, detail = service.start_login()
@@ -50,7 +57,7 @@ def qr_image() -> FileResponse:
     return FileResponse(Path(qr_file), media_type="image/png")
 
 
-@app.get("/devices", response_model=DeviceListResponse, tags=["devices"])
+@app.get("/devices", response_model=DeviceListResponse, tags=["devices"], responses={401: common_error_responses[401], 500: common_error_responses[500]})
 def devices() -> DeviceListResponse:
     try:
         return DeviceListResponse(devices=service.list_devices())
@@ -62,7 +69,12 @@ def devices() -> DeviceListResponse:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@app.get("/devices/{did}/properties/{prop_name}", response_model=DevicePropertyResponse, tags=["devices"])
+@app.get(
+    "/devices/{did}/properties/{prop_name}",
+    response_model=DevicePropertyResponse,
+    tags=["devices"],
+    responses=common_error_responses,
+)
 def get_device_property(did: str, prop_name: str) -> DevicePropertyResponse:
     try:
         value = service.get_property(did=did, prop_name=prop_name)
@@ -77,7 +89,12 @@ def get_device_property(did: str, prop_name: str) -> DevicePropertyResponse:
     return DevicePropertyResponse(did=did, property=prop_name, value=value)
 
 
-@app.put("/devices/{did}/properties/{prop_name}", response_model=DevicePropertySetResponse, tags=["devices"])
+@app.put(
+    "/devices/{did}/properties/{prop_name}",
+    response_model=DevicePropertySetResponse,
+    tags=["devices"],
+    responses=common_error_responses,
+)
 def set_device_property(did: str, prop_name: str, payload: DevicePropertySetRequest) -> DevicePropertySetResponse:
     try:
         value = service.set_property(did=did, prop_name=prop_name, value=payload.value)

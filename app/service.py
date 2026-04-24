@@ -172,8 +172,19 @@ class MijiaService:
 
     def list_devices(self) -> list[dict[str, Any]]:
         api = self._require_api()
-        devices = api.get_devices_list()
-        return devices if isinstance(devices, list) else list(devices)
+        owned_devices = api.get_devices_list()
+        shared_devices = api.get_shared_devices_list()
+
+        merged_devices: list[dict[str, Any]] = []
+        seen_dids: set[str] = set()
+        for device in list(owned_devices) + list(shared_devices):
+            did = str(device.get("did", ""))
+            if did and did in seen_dids:
+                continue
+            if did:
+                seen_dids.add(did)
+            merged_devices.append(device)
+        return merged_devices
 
     def get_property(self, did: str, prop_name: str) -> Any:
         api = self._require_api()
