@@ -1,0 +1,5 @@
+fastapi<1.0.0,>=0.115.0
+mijiaAPI<4.0.0,>=3.0.5
+pydantic-settings<3.0.0,>=2.6.0
+requests<3.0.0,>=2.33.0
+uvicorn<1.0.0,>=0.32.0

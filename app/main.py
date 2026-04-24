@@ -1,0 +1,92 @@
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+
+from .config import settings
+from .schemas import (
+    DeviceListResponse,
+    DevicePropertyResponse,
+    DevicePropertySetRequest,
+    DevicePropertySetResponse,
+    HealthResponse,
+    LoginResponse,
+)
+from .service import (
+    AuthenticationRequiredError,
+    DependencyNotInstalledError,
+    service,
+)
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    docs_url=settings.docs_url,
+    openapi_url=settings.openapi_url,
+    description="API server for Xiaomi Mijia devices built on top of mijiaAPI.",
+)
+
+
+@app.get("/health", response_model=HealthResponse, tags=["system"])
+def health() -> HealthResponse:
+    return HealthResponse()
+
+
+@app.get("/login", response_model=LoginResponse, tags=["auth"])
+def login() -> LoginResponse:
+    try:
+        logged_in, qr_url, detail = service.start_login()
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return LoginResponse(logged_in=logged_in, qr_url=qr_url, detail=detail)
+
+
+@app.get("/assets/qr.png", tags=["auth"], include_in_schema=False)
+def qr_image() -> FileResponse:
+    qr_file = service.current_qr_file()
+    if not qr_file:
+        raise HTTPException(status_code=404, detail="QR code image not generated yet.")
+    return FileResponse(Path(qr_file), media_type="image/png")
+
+
+@app.get("/devices", response_model=DeviceListResponse, tags=["devices"])
+def devices() -> DeviceListResponse:
+    try:
+        return DeviceListResponse(devices=service.list_devices())
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except AuthenticationRequiredError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/devices/{did}/properties/{prop_name}", response_model=DevicePropertyResponse, tags=["devices"])
+def get_device_property(did: str, prop_name: str) -> DevicePropertyResponse:
+    try:
+        value = service.get_property(did=did, prop_name=prop_name)
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except AuthenticationRequiredError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return DevicePropertyResponse(did=did, property=prop_name, value=value)
+
+
+@app.put("/devices/{did}/properties/{prop_name}", response_model=DevicePropertySetResponse, tags=["devices"])
+def set_device_property(did: str, prop_name: str, payload: DevicePropertySetRequest) -> DevicePropertySetResponse:
+    try:
+        value = service.set_property(did=did, prop_name=prop_name, value=payload.value)
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except AuthenticationRequiredError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return DevicePropertySetResponse(did=did, property=prop_name, value=value)
