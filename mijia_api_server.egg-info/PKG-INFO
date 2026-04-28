@@ -23,6 +23,8 @@ Requires-Dist: uvicorn<1.0.0,>=0.32.0
   - 返回当前账号下的设备列表，包含自有设备和共享设备
 - `GET /devices/{did}/properties/{prop_name}`
   - 读取指定设备属性，例如 `on`
+- `POST /devices/properties/batch`
+  - 批量读取多个设备属性，按请求顺序返回结果
 - `PUT /devices/{did}/properties/{prop_name}`
   - 写入指定设备属性，例如将 `on` 设置为 `true`
 - Swagger / OpenAPI
@@ -85,6 +87,32 @@ curl -X PUT http://127.0.0.1:8000/devices/<did>/properties/on \
   -d '{"value": true}'
 ```
 
+### 5. 批量查询属性
+
+```bash
+curl -X POST http://127.0.0.1:8000/devices/properties/batch \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "items": [
+      {"did": "123456789", "property": "on"},
+      {"did": "123456789", "property": "bright"},
+      {"did": "987654321", "property": "target_temperature"}
+    ]
+  }'
+```
+
+返回示例：
+
+```json
+{
+  "items": [
+    {"did": "123456789", "property": "on", "value": true},
+    {"did": "123456789", "property": "bright", "value": 75},
+    {"did": "987654321", "property": "target_temperature", "value": 26}
+  ]
+}
+```
+
 ## 配置
 
 可通过环境变量覆盖默认配置：
@@ -119,7 +147,7 @@ python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pyinstaller
 在项目根目录执行：
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+.\.venv-win\Scripts\Activate.ps1
 python -m PyInstaller --clean mijia-api-server.spec
 ```
 

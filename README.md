@@ -9,8 +9,12 @@
   - 未登录时启动二维码登录流程，并返回二维码地址
 - `GET /devices`
   - 返回当前账号下的设备列表，包含自有设备和共享设备
+- `GET /device-models/{device_model}/info`
+  - 查询设备型号支持的属性和动作定义，例如 `yeelink.light.lamp4`
 - `GET /devices/{did}/properties/{prop_name}`
   - 读取指定设备属性，例如 `on`
+- `POST /devices/properties/batch`
+  - 使用 `did/siid/piid` 批量读取多个 MIoT 属性，按请求顺序返回结果
 - `PUT /devices/{did}/properties/{prop_name}`
   - 写入指定设备属性，例如将 `on` 设置为 `true`
 - Swagger / OpenAPI
@@ -71,6 +75,40 @@ curl http://127.0.0.1:8000/login
 curl -X PUT http://127.0.0.1:8000/devices/<did>/properties/on \
   -H 'Content-Type: application/json' \
   -d '{"value": true}'
+```
+
+### 5. 查看设备型号支持的属性和动作
+
+```bash
+curl http://127.0.0.1:8000/device-models/yeelink.light.lamp4/info
+```
+
+返回内容为 `mijiaAPI.get_device_info()` 的原始结果，其中包含该型号支持的属性和动作定义。
+
+### 6. 批量查询属性
+
+```bash
+curl -X POST http://127.0.0.1:8000/devices/properties/batch \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "items": [
+      {"did": "123456789", "siid": 2, "piid": 1},
+      {"did": "123456789", "siid": 2, "piid": 2},
+      {"did": "987654321", "siid": 3, "piid": 1}
+    ]
+  }'
+```
+
+返回示例：
+
+```json
+{
+  "items": [
+    {"did": "123456789", "siid": 2, "piid": 1, "code": 0, "value": true},
+    {"did": "123456789", "siid": 2, "piid": 2, "code": 0, "value": 75},
+    {"did": "987654321", "siid": 3, "piid": 1, "code": 0, "value": 26}
+  ]
+}
 ```
 
 ## 配置

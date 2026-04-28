@@ -6,6 +6,10 @@ from fastapi.responses import FileResponse
 from .config import settings
 from .schemas import (
     DeviceListResponse,
+    DeviceModelInfoResponse,
+    DevicePropertyBatchRequest,
+    DevicePropertyBatchResponse,
+    DevicePropertyBatchResult,
     ErrorResponse,
     DevicePropertyResponse,
     DevicePropertySetRequest,
@@ -70,6 +74,22 @@ def devices() -> DeviceListResponse:
 
 
 @app.get(
+    "/device-models/{device_model}/info",
+    response_model=DeviceModelInfoResponse,
+    tags=["devices"],
+    responses={500: common_error_responses[500]},
+)
+def get_device_model_info(device_model: str) -> DeviceModelInfoResponse:
+    try:
+        info = service.get_device_info(device_model)
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return DeviceModelInfoResponse(model=device_model, info=info)
+
+
+@app.get(
     "/devices/{did}/properties/{prop_name}",
     response_model=DevicePropertyResponse,
     tags=["devices"],
@@ -87,6 +107,28 @@ def get_device_property(did: str, prop_name: str) -> DevicePropertyResponse:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return DevicePropertyResponse(did=did, property=prop_name, value=value)
+
+
+@app.post(
+    "/devices/properties/batch",
+    response_model=DevicePropertyBatchResponse,
+    tags=["devices"],
+    responses=common_error_responses,
+)
+def get_device_properties(payload: DevicePropertyBatchRequest) -> DevicePropertyBatchResponse:
+    try:
+        items = service.get_properties([item.model_dump() for item in payload.items])
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except AuthenticationRequiredError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return DevicePropertyBatchResponse(
+        items=[DevicePropertyBatchResult(**item) for item in items]
+    )
 
 
 @app.put(

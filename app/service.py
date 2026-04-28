@@ -41,6 +41,15 @@ class MijiaService:
             ) from exc
         return mijiaAPI, mijiaDevice
 
+    def _import_get_device_info(self):
+        try:
+            from mijiaAPI import get_device_info  # type: ignore
+        except ImportError as exc:
+            raise DependencyNotInstalledError(
+                "mijiaAPI is not installed. Run `uv sync` or `pip install -e .` first."
+            ) from exc
+        return get_device_info
+
     def _build_api(self):
         mijiaAPI, _ = self._import_sdk()
         return mijiaAPI(str(settings.auth_path))
@@ -209,10 +218,19 @@ class MijiaService:
         api = self._require_api()
         return self._get_all_devices(api)
 
+    def get_device_info(self, device_model: str) -> Any:
+        get_device_info = self._import_get_device_info()
+        return get_device_info(device_model)
+
     def get_property(self, did: str, prop_name: str) -> Any:
         api = self._require_api()
         device = self._build_device(api, did=did)
         return device.get(prop_name)
+
+    def get_properties(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        api = self._require_api()
+        results = api.get_devices_prop(items)
+        return results if isinstance(results, list) else [results]
 
     def set_property(self, did: str, prop_name: str, value: Any) -> Any:
         api = self._require_api()

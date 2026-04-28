@@ -53,10 +53,44 @@ class DeviceListResponse(BaseModel):
     devices: list[DeviceInfo] = Field(description="Combined list of owned and shared devices.")
 
 
+class DeviceModelInfoResponse(BaseModel):
+    model: str = Field(description="Device model.", examples=["yeelink.light.lamp4"])
+    info: Any = Field(
+        description="Raw device specification returned by mijiaAPI get_device_info(). Includes supported properties and actions."
+    )
+
+
 class DevicePropertyResponse(BaseModel):
     did: str = Field(description="Device ID.", examples=["123456789"])
     property: str = Field(description="Property name.", examples=["on"])
     value: Any = Field(description="Current property value.", examples=[True, 26, "auto"])
+
+
+class DevicePropertyBatchItem(BaseModel):
+    did: str = Field(description="Device ID.", examples=["123456789"])
+    siid: int = Field(description="MIoT service instance ID.", examples=[2])
+    piid: int = Field(description="MIoT property instance ID.", examples=[1])
+
+
+class DevicePropertyBatchRequest(BaseModel):
+    items: list[DevicePropertyBatchItem] = Field(
+        description="List of MIoT device properties to query in one request.",
+        min_length=1,
+    )
+
+
+class DevicePropertyBatchResult(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    did: str | None = Field(default=None, description="Device ID.", examples=["123456789"])
+    siid: int | None = Field(default=None, description="MIoT service instance ID.", examples=[2])
+    piid: int | None = Field(default=None, description="MIoT property instance ID.", examples=[1])
+    code: int | None = Field(default=None, description="MIoT result code. `0` means success.", examples=[0])
+    value: Any = Field(default=None, description="Property value when the query succeeds.", examples=[True, 26, "auto"])
+
+
+class DevicePropertyBatchResponse(BaseModel):
+    items: list[DevicePropertyBatchResult] = Field(description="Batch query results in request order.")
 
 
 class DevicePropertySetRequest(BaseModel):
