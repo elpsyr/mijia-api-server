@@ -17,6 +17,8 @@
   - 使用 `did/siid/piid` 批量读取多个 MIoT 属性，按请求顺序返回结果
 - `PUT /devices/{did}/properties/{prop_name}`
   - 写入指定设备属性，例如将 `on` 设置为 `true`
+- `POST /devices/{did}/actions/run`
+  - 使用 `did/siid/aiid` 执行设备动作，支持可选输入参数 `in_params`
 - Swagger / OpenAPI
   - Swagger UI: `/docs`
   - OpenAPI JSON: `/openapi.json`
@@ -110,6 +112,33 @@ curl -X POST http://127.0.0.1:8000/devices/properties/batch \
   ]
 }
 ```
+
+### 7. 执行动作
+
+```bash
+curl -X POST http://127.0.0.1:8000/devices/123456789/actions/run \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "siid": 2,
+    "aiid": 1,
+    "in_params": []
+  }'
+```
+
+返回示例：
+
+```json
+{
+  "did": "123456789",
+  "siid": 2,
+  "aiid": 1,
+  "code": 0,
+  "out": [],
+  "success": true
+}
+```
+
+该接口会直接调用底层 `mijiaAPI.run_action()`，适合按 MIoT 的 `siid/aiid` 原始方式执行动作。
 
 ## 配置
 

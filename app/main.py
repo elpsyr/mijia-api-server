@@ -5,6 +5,8 @@ from fastapi.responses import FileResponse
 
 from .config import settings
 from .schemas import (
+    DeviceActionRunRequest,
+    DeviceActionRunResponse,
     DeviceListResponse,
     DeviceModelInfoResponse,
     DevicePropertyBatchRequest,
@@ -149,3 +151,23 @@ def set_device_property(did: str, prop_name: str, payload: DevicePropertySetRequ
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return DevicePropertySetResponse(did=did, property=prop_name, value=value)
+
+
+@app.post(
+    "/devices/{did}/actions/run",
+    response_model=DeviceActionRunResponse,
+    tags=["devices"],
+    responses=common_error_responses,
+)
+def run_device_action(did: str, payload: DeviceActionRunRequest) -> DeviceActionRunResponse:
+    try:
+        result = service.run_action(did=did, siid=payload.siid, aiid=payload.aiid, in_params=payload.in_params)
+    except DependencyNotInstalledError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except AuthenticationRequiredError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return DeviceActionRunResponse(**result)

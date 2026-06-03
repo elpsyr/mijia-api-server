@@ -8,6 +8,7 @@ class FakeApi:
         self.owned_devices = [{"did": "owned-1", "model": "demo.model", "name": "Owned Device", "home_id": 1}]
         self.shared_devices = [{"did": "shared-1", "model": "demo.model", "name": "Shared Device", "home_id": "shared"}]
         self.last_prop_request = None
+        self.last_action_request = None
 
     def get_devices_list(self, home_id=None):
         if home_id is None:
@@ -29,6 +30,16 @@ class FakeApi:
             }
             for item in items
         ]
+
+    def run_action(self, item):
+        self.last_action_request = item
+        return {
+            "did": item["did"],
+            "siid": item["siid"],
+            "aiid": item["aiid"],
+            "code": 0,
+            "out": [item.get("in", [])],
+        }
 
 
 class FakeMijiaDevice:
@@ -94,6 +105,18 @@ class MijiaServiceTests(unittest.TestCase):
                 {"did": "owned-1", "siid": 2, "piid": 1, "code": 0, "value": "owned-1:2:1"},
                 {"did": "shared-1", "siid": 3, "piid": 2, "code": 0, "value": "shared-1:3:2"},
             ],
+        )
+
+    def test_run_action_uses_api_run_action(self):
+        result = self.service.run_action("shared-1", siid=3, aiid=1, in_params=[10, True])
+
+        self.assertEqual(
+            self.api.last_action_request,
+            {"did": "shared-1", "siid": 3, "aiid": 1, "in": [10, True]},
+        )
+        self.assertEqual(
+            result,
+            {"did": "shared-1", "siid": 3, "aiid": 1, "code": 0, "out": [[10, True]], "success": True},
         )
 
 

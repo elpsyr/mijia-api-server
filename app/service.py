@@ -238,5 +238,23 @@ class MijiaService:
         device.set(prop_name, value)
         return device.get(prop_name)
 
+    def run_action(self, did: str, siid: int, aiid: int, in_params: list[Any] | None = None) -> dict[str, Any]:
+        api = self._require_api()
+        payload: dict[str, Any] = {"did": did, "siid": siid, "aiid": aiid}
+        if in_params:
+            payload["in"] = in_params
+
+        result = api.run_action(payload)
+        if isinstance(result, dict):
+            merged = dict(result)
+        else:
+            merged = {"result": result}
+
+        merged.setdefault("did", did)
+        merged.setdefault("siid", siid)
+        merged.setdefault("aiid", aiid)
+        merged.setdefault("success", merged.get("code", 0) == 0 if "code" in merged else True)
+        return merged
+
 
 service = MijiaService()

@@ -102,3 +102,24 @@ class DevicePropertySetResponse(BaseModel):
     property: str = Field(description="Property name.", examples=["on"])
     value: Any = Field(description="Property value after write.", examples=[True])
     success: bool = Field(default=True, description="Whether the property write request succeeded.", examples=[True])
+
+
+class DeviceActionRunRequest(BaseModel):
+    siid: int = Field(description="MIoT service instance ID.", examples=[2])
+    aiid: int = Field(description="MIoT action instance ID.", examples=[1])
+    in_params: list[Any] = Field(
+        default_factory=list,
+        description="Optional MIoT action input parameters, passed to mijiaAPI as the `in` field.",
+        examples=[[], ["toggle"], [10, True]],
+    )
+
+
+class DeviceActionRunResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    did: str = Field(description="Device ID.", examples=["123456789"])
+    siid: int = Field(description="MIoT service instance ID.", examples=[2])
+    aiid: int = Field(description="MIoT action instance ID.", examples=[1])
+    success: bool = Field(default=True, description="Whether the action request succeeded.", examples=[True])
+    code: int | None = Field(default=None, description="MIoT result code when returned by the upstream API.", examples=[0])
+    out: Any = Field(default=None, description="Action output parameters returned by the upstream API, if any.")
